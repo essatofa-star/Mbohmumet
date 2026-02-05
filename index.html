@@ -1,0 +1,2161 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kasir Usaha - Aplikasi Kasir Online</title>
+    
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    
+    <!-- XLSX Library -->
+    <script src="https://unpkg.com/xlsx/dist/xlsx.full.min.js"></script>
+    
+    <style>
+        /* RESET & BASE STYLES */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            line-height: 1.6;
+        }
+        
+        /* CONTAINER */
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+        
+        /* LOGIN PAGE */
+        .login-container {
+            max-width: 400px;
+            margin: 100px auto;
+            padding: 40px;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            text-align: center;
+        }
+        
+        .login-container h2 {
+            color: #2e7d32;
+            margin-bottom: 30px;
+            font-size: 28px;
+        }
+        
+        .login-input {
+            width: 100%;
+            padding: 15px;
+            margin: 10px 0;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: border 0.3s;
+        }
+        
+        .login-input:focus {
+            border-color: #2e7d32;
+            outline: none;
+        }
+        
+        .login-btn {
+            width: 100%;
+            padding: 15px;
+            margin: 10px 0;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, background 0.3s;
+        }
+        
+        .login-btn:hover {
+            transform: translateY(-2px);
+        }
+        
+        .btn-primary {
+            background: #2e7d32;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background: #1b5e20;
+        }
+        
+        .btn-secondary {
+            background: #1565c0;
+            color: white;
+        }
+        
+        .btn-secondary:hover {
+            background: #0d47a1;
+        }
+        
+        .btn-tertiary {
+            background: #757575;
+            color: white;
+        }
+        
+        .btn-tertiary:hover {
+            background: #616161;
+        }
+        
+        /* HEADER */
+        .header {
+            background: linear-gradient(to right, #2e7d32, #1b5e20);
+            color: white;
+            padding: 25px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .header h1 {
+            font-size: 28px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .user-info {
+            text-align: right;
+            font-size: 14px;
+        }
+        
+        .user-info button {
+            margin-top: 8px;
+            padding: 6px 15px;
+            background: rgba(255,255,255,0.2);
+            border: 1px solid rgba(255,255,255,0.3);
+            color: white;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 13px;
+        }
+        
+        .user-info button:hover {
+            background: rgba(255,255,255,0.3);
+        }
+        
+        /* NAVIGATION */
+        .nav-menu {
+            display: flex;
+            background: #f8f9fa;
+            border-bottom: 1px solid #dee2e6;
+            flex-wrap: wrap;
+        }
+        
+        .nav-btn {
+            padding: 18px 25px;
+            background: none;
+            border: none;
+            border-bottom: 3px solid transparent;
+            font-size: 16px;
+            cursor: pointer;
+            color: #495057;
+            transition: all 0.3s;
+            white-space: nowrap;
+        }
+        
+        .nav-btn:hover {
+            background: #e9ecef;
+            color: #2e7d32;
+        }
+        
+        .nav-btn.active {
+            border-bottom: 3px solid #2e7d32;
+            color: #2e7d32;
+            font-weight: 600;
+            background: #e8f5e9;
+        }
+        
+        /* STATUS BAR */
+        .status-bar {
+            padding: 12px 25px;
+            background: #e8f5e9;
+            border-bottom: 1px solid #c8e6c9;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 14px;
+        }
+        
+        .online { color: #2e7d32; font-weight: 600; }
+        .offline { color: #c62828; font-weight: 600; }
+        
+        /* CONTENT */
+        .content {
+            padding: 25px;
+        }
+        
+        /* COMMON ELEMENTS */
+        .hidden {
+            display: none !important;
+        }
+        
+        h3 {
+            color: #2e7d32;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #eee;
+            font-size: 22px;
+        }
+        
+        /* FORMS & INPUTS */
+        input, select, button {
+            padding: 10px 15px;
+            margin: 5px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+        
+        button {
+            background: #2e7d32;
+            color: white;
+            border: none;
+            cursor: pointer;
+            transition: background 0.3s, transform 0.2s;
+        }
+        
+        button:hover {
+            background: #1b5e20;
+            transform: translateY(-1px);
+        }
+        
+        button.hapus {
+            background: #c62828;
+        }
+        
+        button.hapus:hover {
+            background: #b71c1c;
+        }
+        
+        button.secondary {
+            background: #1565c0;
+        }
+        
+        button.secondary:hover {
+            background: #0d47a1;
+        }
+        
+        /* TOOLBARS */
+        .toolbar {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            align-items: center;
+            margin-bottom: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+        
+        /* TABLES */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+            background: white;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        
+        th {
+            background: #2e7d32;
+            color: white;
+            padding: 15px;
+            text-align: left;
+            font-weight: 600;
+        }
+        
+        td {
+            padding: 15px;
+            border-bottom: 1px solid #eee;
+            vertical-align: middle;
+        }
+        
+        tr:hover {
+            background: #f8f9fa;
+        }
+        
+        tr:last-child td {
+            border-bottom: none;
+        }
+        
+        /* QUANTITY INPUT */
+        .qty-input {
+            width: 70px;
+            text-align: center;
+            padding: 8px;
+        }
+        
+        /* MODAL */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            max-width: 500px;
+            width: 90%;
+            text-align: center;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+        }
+        
+        .modal-buttons {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-top: 25px;
+        }
+        
+        /* DASHBOARD CARDS */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin: 25px 0;
+        }
+        
+        .card {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            transition: transform 0.3s;
+        }
+        
+        .card:hover {
+            transform: translateY(-5px);
+        }
+        
+        .card h4 {
+            color: #555;
+            margin-bottom: 15px;
+            font-size: 16px;
+        }
+        
+        .card-value {
+            font-size: 36px;
+            font-weight: 700;
+            margin: 15px 0;
+        }
+        
+        .card-green { border-top: 5px solid #2e7d32; }
+        .card-blue { border-top: 5px solid #1565c0; }
+        .card-purple { border-top: 5px solid #7b1fa2; }
+        .card-orange { border-top: 5px solid #f57c00; }
+        
+        /* MESSAGE TOAST */
+        .toast {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 15px 25px;
+            border-radius: 10px;
+            color: white;
+            font-weight: 600;
+            z-index: 9999;
+            animation: slideIn 0.3s ease;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+        
+        .toast-success { background: #2e7d32; }
+        .toast-error { background: #c62828; }
+        .toast-warning { background: #f57c00; }
+        .toast-info { background: #1565c0; }
+        
+        /* FOOTER */
+        .footer {
+            text-align: center;
+            padding: 20px;
+            color: #666;
+            font-size: 14px;
+            border-top: 1px solid #eee;
+            margin-top: 30px;
+        }
+        
+        /* ANIMATIONS */
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        
+        @keyframes slideOut {
+            from { transform: translateX(0); opacity: 1; }
+            to { transform: translateX(100%); opacity: 0; }
+        }
+        
+        /* RESPONSIVE */
+        @media (max-width: 768px) {
+            .nav-menu {
+                flex-direction: column;
+            }
+            
+            .nav-btn {
+                width: 100%;
+                text-align: left;
+            }
+            
+            .toolbar {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            
+            .header {
+                flex-direction: column;
+                text-align: center;
+                gap: 15px;
+            }
+            
+            .user-info {
+                text-align: center;
+            }
+            
+            .status-bar {
+                flex-direction: column;
+                gap: 10px;
+                text-align: center;
+            }
+            
+            table {
+                display: block;
+                overflow-x: auto;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- LOGIN FORM -->
+    <div id="loginForm" class="login-container">
+        <h2>🔐 Login Kasir Usaha</h2>
+        <p style="color:#666; margin-bottom:25px;">Masuk untuk menyimpan data ke cloud</p>
+        
+        <input type="email" id="loginEmail" class="login-input" placeholder="Email" autocomplete="username">
+        <input type="password" id="loginPassword" class="login-input" placeholder="Password" autocomplete="current-password">
+        
+        <button class="login-btn btn-primary" onclick="loginUser()">Login</button>
+        <button class="login-btn btn-secondary" onclick="signupUser()">Buat Akun Baru</button>
+        <button class="login-btn btn-tertiary" onclick="useOfflineMode()">Lanjut Tanpa Login</button>
+        
+        <div style="margin-top:25px; padding:15px; background:#f5f5f5; border-radius:8px;">
+            <p style="margin:0; font-size:13px; color:#666;">
+                <strong>💡 Info:</strong> Login untuk sync data antar device. 
+                Tanpa login, data hanya disimpan di browser ini.
+            </p>
+        </div>
+    </div>
+
+    <!-- MAIN APP -->
+    <div id="mainApp" class="container" style="display: none;">
+        <!-- HEADER -->
+        <div class="header">
+            <h1>🛒 KASIR USAHA ONLINE</h1>
+            <div class="user-info">
+                <div id="userEmail">user@example.com</div>
+                <div id="connectionStatus" class="online">● Online</div>
+                <button onclick="logout()">Logout</button>
+            </div>
+        </div>
+        
+        <!-- NAVIGATION -->
+        <div class="nav-menu">
+            <button class="nav-btn active" onclick="showMenu('dashboard')">📊 Dashboard</button>
+            <button class="nav-btn" onclick="showMenu('dataBarang')">📦 Data Barang</button>
+            <button class="nav-btn" onclick="showMenu('transaksi')">🛒 Transaksi</button>
+            <button class="nav-btn" onclick="showMenu('laporan')">📈 Laporan</button>
+            <button class="nav-btn" onclick="showMenu('sync')">🔄 Sync Data</button>
+        </div>
+        
+        <!-- STATUS BAR -->
+        <div class="status-bar">
+            <div>
+                <span id="syncStatusText">● Terhubung ke Cloud</span>
+                <span id="lastSyncTime" style="margin-left: 15px; color: #666;">Last sync: -</span>
+            </div>
+            <div id="dataStats">
+                Barang: <span id="countBarang">0</span> | 
+                Transaksi: <span id="countTransaksi">0</span>
+            </div>
+        </div>
+        
+        <!-- CONTENT AREA -->
+        <div class="content">
+            <!-- DASHBOARD -->
+            <div id="dashboard">
+                <h3>📊 Dashboard</h3>
+                <div class="dashboard-grid">
+                    <div class="card card-green">
+                        <h4>📦 Total Barang</h4>
+                        <div class="card-value" id="dashboardStok">0</div>
+                        <p>Jumlah barang tersedia</p>
+                    </div>
+                    <div class="card card-blue">
+                        <h4>💰 Nilai Stok</h4>
+                        <div class="card-value" id="dashboardNilai">Rp 0</div>
+                        <p>Total nilai inventory</p>
+                    </div>
+                    <div class="card card-purple">
+                        <h4>📈 Transaksi Hari Ini</h4>
+                        <div class="card-value" id="dashboardTransaksi">0</div>
+                        <p>Jumlah transaksi hari ini</p>
+                    </div>
+                    <div class="card card-orange">
+                        <h4>💵 Pendapatan Hari Ini</h4>
+                        <div class="card-value" id="dashboardPendapatan">Rp 0</div>
+                        <p>Total pendapatan hari ini</p>
+                    </div>
+                </div>
+                
+                <div style="margin-top: 40px;">
+                    <h4>⚡ Quick Actions</h4>
+                    <div class="toolbar" style="margin-top: 15px;">
+                        <button onclick="showMenu('transaksi')">➕ Transaksi Baru</button>
+                        <button onclick="showMenu('dataBarang')">📦 Tambah Barang</button>
+                        <button onclick="syncToCloud()">☁️ Backup ke Cloud</button>
+                        <button onclick="printLaporanHarian()">🖨️ Cetak Laporan</button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- DATA BARANG -->
+            <div id="dataBarang" class="hidden">
+                <h3>📦 Data Barang</h3>
+                
+                <div class="toolbar">
+                    <button onclick="toggleKategori()">📂 Kategori</button>
+                    <input id="cariBarang" placeholder="🔍 Cari barang..." onkeyup="renderBarang()" style="flex-grow: 1;">
+                    <select id="filterKategori" onchange="renderBarang()"></select>
+                    <button onclick="exportBarangExcel()">📤 Export Excel</button>
+                    <button onclick="showImportModal()">📥 Import Excel</button>
+                </div>
+                
+                <!-- KATEGORI PANEL -->
+                <div id="kategoriPanel" class="hidden" style="background: #f9f9f9; padding: 20px; border-radius: 10px; margin-bottom: 20px;">
+                    <h4 style="margin-top: 0;">📂 Kelola Kategori</h4>
+                    <div style="display: flex; gap: 10px; margin-bottom: 15px;">
+                        <input id="katBaru" placeholder="Nama kategori baru" style="flex-grow: 1;">
+                        <button onclick="tambahKategori()">➕ Tambah</button>
+                    </div>
+                    <ul id="listKategori" style="list-style: none; padding: 0; margin: 0;"></ul>
+                </div>
+                
+                <!-- FORM TAMBAH BARANG -->
+                <div style="background: #e8f5e9; padding: 20px; border-radius: 10px; margin-bottom: 20px;">
+                    <h4 style="margin-top: 0;">➕ Tambah Barang Baru</h4>
+                    <div class="toolbar" style="background: transparent; padding: 0;">
+                        <input id="kodeBarang" placeholder="Kode (unik)" style="width: 120px;">
+                        <input id="namaBarang" placeholder="Nama barang" style="flex-grow: 1;">
+                        <select id="kategoriBarang"></select>
+                        <input id="hargaBeli" type="number" placeholder="Harga beli" style="width: 120px;">
+                        <input id="hargaJual" type="number" placeholder="Harga jual" style="width: 120px;">
+                        <input id="stokBarang" type="number" placeholder="Stok" style="width: 100px;">
+                        <button onclick="tambahBarang()">➕ Tambah</button>
+                    </div>
+                </div>
+                
+                <!-- TABLE BARANG -->
+                <table>
+                    <thead>
+                        <tr>
+                            <th>No</th>
+                            <th>Kode</th>
+                            <th>Nama</th>
+                            <th>Kategori</th>
+                            <th>Stok</th>
+                            <th>Beli</th>
+                            <th>Jual</th>
+                            <th>Laba</th>
+                            <th>Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="listBarang"></tbody>
+                </table>
+                
+                <!-- PAGINATION -->
+                <div style="text-align: center; margin-top: 25px;">
+                    <button onclick="prevPage()">⬅ Sebelumnya</button>
+                    <span style="margin: 0 20px; font-weight: 600;" id="pageInfo">Halaman 1</span>
+                    <button onclick="nextPage()">Berikutnya ➡</button>
+                </div>
+            </div>
+            
+            <!-- TRANSAKSI -->
+            <div id="transaksi" class="hidden">
+                <h3>🛒 Transaksi Penjualan</h3>
+                
+                <div class="toolbar">
+                    <input id="cariTransaksi" placeholder="🔍 Cari kode/nama (ENTER untuk tambah)" 
+                           onkeyup="handleSearchEnter(event)" style="flex-grow: 1;">
+                    <select id="pilihBarang"></select>
+                    <input id="qtyTransaksi" type="number" placeholder="Qty" min="1" value="1" style="width: 100px;">
+                    <button onclick="addToCart()">➕ Tambah ke Keranjang</button>
+                </div>
+                
+                <!-- KERANJANG -->
+                <table>
+                    <thead>
+                        <tr>
+                            <th>No</th>
+                            <th>Barang</th>
+                            <th>Qty</th>
+                            <th>Harga</th>
+                            <th>Subtotal</th>
+                            <th>Laba</th>
+                            <th>Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="keranjang"></tbody>
+                </table>
+                
+                <!-- TOTAL & PEMBAYARAN -->
+                <div style="text-align: right; margin-top: 40px; padding: 25px; background: #f8f9fa; border-radius: 15px;">
+                    <h3 style="border: none; margin-bottom: 15px;">💵 Total Pembayaran</h3>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; max-width: 500px; margin-left: auto;">
+                        <div style="text-align: left;">Total Belanja:</div>
+                        <div style="text-align: right; font-weight: 600; font-size: 20px;">
+                            Rp <span id="totalTransaksi">0</span>
+                        </div>
+                        
+                        <div style="text-align: left;">Uang Diterima:</div>
+                        <div style="text-align: right;">
+                            <input type="number" id="uangDiterima" placeholder="Jumlah uang" 
+                                   oninput="hitungKembalian()" style="width: 200px; text-align: right;">
+                        </div>
+                        
+                        <div style="text-align: left; font-weight: 600;">Kembalian:</div>
+                        <div style="text-align: right; font-weight: 600; font-size: 24px; color: #2e7d32;">
+                            Rp <span id="kembalianTransaksi">0</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- ACTION BUTTONS -->
+                <div style="display: flex; gap: 20px; justify-content: center; margin-top: 40px;">
+                    <button onclick="simpanTransaksi()" style="padding: 15px 40px; font-size: 18px;">
+                        💾 Simpan & Print Nota
+                    </button>
+                    <button class="hapus" onclick="resetTransaksi()">🗑️ Reset Transaksi</button>
+                    <button onclick="printNotaSaja()">🖨️ Print Nota</button>
+                </div>
+            </div>
+            
+            <!-- LAPORAN -->
+            <div id="laporan" class="hidden">
+                <h3>📈 Laporan Penjualan</h3>
+                
+                <div class="toolbar">
+                    <label>📅 Dari: <input type="date" id="tglMulai"></label>
+                    <label>📅 Sampai: <input type="date" id="tglAkhir"></label>
+                    <button onclick="renderLaporan()">🔍 Tampilkan</button>
+                    <button onclick="exportLaporanExcel()">📤 Export Excel</button>
+                    <button class="hapus" onclick="hapusLaporanPeriode()">🗑️ Hapus Laporan</button>
+                </div>
+                
+                <!-- TABLE LAPORAN -->
+                <table>
+                    <thead>
+                        <tr>
+                            <th>No</th>
+                            <th>Tanggal</th>
+                            <th>Barang</th>
+                            <th>Qty</th>
+                            <th>Harga Beli</th>
+                            <th>Harga Jual</th>
+                            <th>Subtotal</th>
+                            <th>Laba</th>
+                            <th>Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="laporanBody"></tbody>
+                    <tfoot style="background: #e8f5e9; font-weight: bold;">
+                        <tr>
+                            <td colspan="5">TOTAL</td>
+                            <td id="totalBeli">0</td>
+                            <td id="totalJual">0</td>
+                            <td id="totalSubtotal">0</td>
+                            <td id="totalLaba">0</td>
+                            <td>-</td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+            
+            <!-- SYNC -->
+            <div id="sync" class="hidden">
+                <h3>🔄 Sinkronisasi Data</h3>
+                
+                <!-- STATUS CARD -->
+                <div style="background: #e3f2fd; padding: 25px; border-radius: 15px; margin-bottom: 25px;">
+                    <h4 style="margin-top: 0;">📡 Status Koneksi</h4>
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px;">
+                        <div>
+                            <strong>Firebase:</strong> <span id="firebaseStatus" class="online">● Terhubung</span>
+                        </div>
+                        <div>
+                            <strong>Mode:</strong> <span id="syncMode">Online</span>
+                        </div>
+                        <div>
+                            <strong>User ID:</strong> <span id="userIdDisplay">-</span>
+                        </div>
+                        <div>
+                            <strong>Terakhir Sync:</strong> <span id="lastSyncDisplay">-</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- SYNC BUTTONS -->
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin: 25px 0;">
+                    <button onclick="syncToCloud()" style="background: #1976d2; padding: 20px; text-align: left;">
+                        <div style="font-size: 24px;">☁️</div>
+                        <div><strong>Upload ke Cloud</strong></div>
+                        <small>Backup data ke Firebase</small>
+                    </button>
+                    
+                    <button onclick="syncFromCloud()" style="background: #388e3c; padding: 20px; text-align: left;">
+                        <div style="font-size: 24px;">📥</div>
+                        <div><strong>Download dari Cloud</strong></div>
+                        <small>Restore data dari Firebase</small>
+                    </button>
+                    
+                    <button onclick="forceLocal()" style="background: #f57c00; padding: 20px; text-align: left;">
+                        <div style="font-size: 24px;">💾</div>
+                        <div><strong>Gunakan Data Lokal</strong></div>
+                        <small>Abaikan data cloud</small>
+                    </button>
+                    
+                    <button onclick="clearAllData()" class="hapus" style="padding: 20px; text-align: left;">
+                        <div style="font-size: 24px;">🗑️</div>
+                        <div><strong>Hapus Semua Data</strong></div>
+                        <small>Local + Cloud</small>
+                    </button>
+                </div>
+                
+                <!-- STATISTIK -->
+                <div style="margin-top: 40px; padding: 25px; background: #f5f5f5; border-radius: 15px;">
+                    <h4>📊 Statistik Data</h4>
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 20px; margin-top: 20px; text-align: center;">
+                        <div>
+                            <div style="font-size: 36px; color: #2e7d32; font-weight: 700;" id="statBarang">0</div>
+                            <div>Barang</div>
+                        </div>
+                        <div>
+                            <div style="font-size: 36px; color: #1565c0; font-weight: 700;" id="statTransaksi">0</div>
+                            <div>Transaksi</div>
+                        </div>
+                        <div>
+                            <div style="font-size: 36px; color: #7b1fa2; font-weight: 700;" id="statKategori">0</div>
+                            <div>Kategori</div>
+                        </div>
+                        <div>
+                            <div style="font-size: 36px; color: #f57c00; font-weight: 700;" id="statStok">0</div>
+                            <div>Total Stok</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- FOOTER -->
+        <div class="footer">
+            <p>Kasir Usaha Online © 2024 | Data tersimpan dengan aman di Firebase Cloud</p>
+            <p style="font-size: 12px; margin-top: 5px;">v1.0 | Offline & Online Support</p>
+        </div>
+    </div>
+    
+    <!-- MODAL IMPORT -->
+    <div id="importModal" class="modal">
+        <div class="modal-content">
+            <h3>📥 Import Excel</h3>
+            <p>Upload file Excel dengan format:</p>
+            <div style="background: #f5f5f5; padding: 15px; border-radius: 8px; margin: 15px 0; font-family: monospace; font-size: 13px;">
+                Kode | Nama | Kategori | Stok | Harga Beli | Harga Jual
+            </div>
+            <input type="file" id="importFile" accept=".xlsx,.xls,.csv" style="margin: 15px 0; width: 100%; padding: 10px;">
+            <div class="modal-buttons">
+                <button onclick="importBarangExcel()">Import</button>
+                <button onclick="closeImportModal()" style="background: #757575;">Batal</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- MODAL PRINT NOTA -->
+    <div id="printModal" class="modal">
+        <div class="modal-content">
+            <h3>🖨️ Cetak Nota</h3>
+            <p>Transaksi berhasil disimpan!</p>
+            <p style="font-size: 24px; margin: 20px 0; color: #2e7d32; font-weight: 700;">
+                Rp <span id="modalTotal">0</span>
+            </p>
+            <p>Apakah ingin cetak nota sekarang?</p>
+            <div class="modal-buttons">
+                <button onclick="printNotaAfterSave()">Ya, Cetak</button>
+                <button onclick="closePrintModal()" style="background: #757575;">Tidak</button>
+            </div>
+        </div>
+    </div>
+
+<script>
+// ============================================================
+// 🔥 FIREBASE CONFIG - GANTI INI DENGAN MILIK ANDA!
+// ============================================================
+// For Firebase JS SDK v7.20.0 and later, measurementId is optional
+const firebaseConfig = {
+  apiKey: "AIzaSyASp2fYsmiL-857DBkzH6oaKhk7nhR_ii4",
+  authDomain: "kasirtofa.firebaseapp.com",
+  projectId: "kasirtofa",
+  storageBucket: "kasirtofa.firebasestorage.app",
+  messagingSenderId: "979075477376",
+  appId: "1:979075477376:web:0b378fbcf3404d56aadb65",
+  measurementId: "G-YHEWTH45RY"
+};
+
+// ============================================================
+// GLOBAL VARIABLES
+// ============================================================
+let db = null;
+let auth = null;
+let currentUser = null;
+let barang = [];
+let laporan = [];
+let kategori = ["Umum"];
+let keranjang = [];
+let currentPage = 1;
+const itemsPerPage = 10;
+let isOnline = navigator.onLine;
+let firebaseInitialized = false;
+
+// ============================================================
+// FIREBASE INITIALIZATION
+// ============================================================
+function initializeFirebase() {
+    try {
+        console.log("🚀 Initializing Firebase...");
+        
+        // Check if Firebase SDK is loaded
+        if (typeof firebase === 'undefined') {
+            throw new Error("Firebase SDK not loaded");
+        }
+        
+        // Initialize Firebase app
+        if (!firebase.apps.length) {
+            firebase.initializeApp(FIREBASE_CONFIG);
+            console.log("✅ Firebase app initialized");
+        }
+        
+        // Get Firebase services
+        db = firebase.firestore();
+        auth = firebase.auth();
+        firebaseInitialized = true;
+        
+        console.log("✅ Firebase services loaded");
+        console.log("📊 Firestore:", db ? "Available" : "Not available");
+        console.log("🔐 Auth:", auth ? "Available" : "Not available");
+        
+        // Setup auth state listener
+        setupAuthListener();
+        
+        // Enable offline persistence
+        if (db && db.enablePersistence) {
+            db.enablePersistence()
+                .then(() => console.log("💾 Firestore persistence enabled"))
+                .catch(err => console.log("⚠️ Persistence error:", err.code));
+        }
+        
+        // Update UI
+        updateConnectionStatus();
+        showToast("✅ Firebase terhubung", "success");
+        
+    } catch (error) {
+        console.error("❌ Firebase initialization failed:", error);
+        firebaseInitialized = false;
+        showToast("⚠️ Mode offline aktif", "warning");
+    }
+}
+
+// ============================================================
+// AUTHENTICATION
+// ============================================================
+function setupAuthListener() {
+    if (!auth) return;
+    
+    auth.onAuthStateChanged(user => {
+        if (user) {
+            // User is signed in
+            currentUser = user;
+            console.log("👤 User signed in:", user.email);
+            showMainApp();
+            
+            // Update UI
+            document.getElementById('userEmail').textContent = user.email;
+            document.getElementById('userIdDisplay').textContent = 
+                user.uid.substring(0, 8) + '...';
+            
+            // Load user data
+            loadUserData();
+            
+        } else {
+            // No user is signed in
+            console.log("👤 No user signed in");
+            showLoginForm();
+        }
+    }, error => {
+        console.error("❌ Auth state error:", error);
+        showToast("⚠️ Auth error, using offline mode", "warning");
+        useOfflineMode();
+    });
+}
+
+function loginUser() {
+    const email = document.getElementById('loginEmail').value.trim();
+    const password = document.getElementById('loginPassword').value;
+    
+    if (!email || !password) {
+        showToast("❌ Email dan password harus diisi", "error");
+        return;
+    }
+    
+    showToast("🔐 Memproses login...", "info");
+    
+    auth.signInWithEmailAndPassword(email, password)
+        .then(userCredential => {
+            showToast(`✅ Login berhasil! Selamat datang ${email}`, "success");
+        })
+        .catch(error => {
+            console.error("❌ Login error:", error);
+            
+            let message = "Login gagal: ";
+            switch(error.code) {
+                case 'auth/user-not-found':
+                    message = "Email tidak terdaftar";
+                    break;
+                case 'auth/wrong-password':
+                    message = "Password salah";
+                    break;
+                case 'auth/too-many-requests':
+                    message = "Terlalu banyak percobaan. Coba lagi nanti";
+                    break;
+                default:
+                    message += error.message;
+            }
+            
+            showToast(message, "error");
+        });
+}
+
+function signupUser() {
+    const email = document.getElementById('loginEmail').value.trim();
+    const password = document.getElementById('loginPassword').value;
+    
+    if (!email || !password) {
+        showToast("❌ Email dan password harus diisi", "error");
+        return;
+    }
+    
+    if (password.length < 6) {
+        showToast("❌ Password minimal 6 karakter", "error");
+        return;
+    }
+    
+    showToast("📝 Membuat akun baru...", "info");
+    
+    auth.createUserWithEmailAndPassword(email, password)
+        .then(userCredential => {
+            showToast(`✅ Akun berhasil dibuat! Selamat datang ${email}`, "success");
+            initializeUserData();
+        })
+        .catch(error => {
+            console.error("❌ Signup error:", error);
+            
+            let message = "Pendaftaran gagal: ";
+            switch(error.code) {
+                case 'auth/email-already-in-use':
+                    message = "Email sudah terdaftar";
+                    break;
+                case 'auth/invalid-email':
+                    message = "Format email tidak valid";
+                    break;
+                case 'auth/weak-password':
+                    message = "Password terlalu lemah";
+                    break;
+                default:
+                    message += error.message;
+            }
+            
+            showToast(message, "error");
+        });
+}
+
+function logout() {
+    auth.signOut()
+        .then(() => {
+            showToast("✅ Berhasil logout", "success");
+            showLoginForm();
+        })
+        .catch(error => {
+            console.error("❌ Logout error:", error);
+            showToast("❌ Gagal logout", "error");
+        });
+}
+
+function useOfflineMode() {
+    currentUser = {
+        uid: 'offline-' + Date.now(),
+        email: 'offline@local.user'
+    };
+    
+    isOnline = false;
+    firebaseInitialized = false;
+    
+    showMainApp();
+    showToast("📴 Mode offline aktif", "info");
+    loadFromLocalStorage();
+    updateConnectionStatus();
+}
+
+// ============================================================
+// FIRESTORE SYNC FUNCTIONS
+// ============================================================
+function syncToCloud() {
+    if (!firebaseInitialized || !currentUser || currentUser.uid.startsWith('offline-')) {
+        showToast("❌ Login terlebih dahulu untuk sync", "error");
+        return;
+    }
+    
+    if (!isOnline) {
+        showToast("❌ Tidak ada koneksi internet", "error");
+        return;
+    }
+    
+    showToast("☁️ Mengupload data ke cloud...", "info");
+    
+    const userId = currentUser.uid;
+    const batch = db.batch();
+    
+    // Sync barang
+    barang.forEach(item => {
+        const docRef = db.collection('users').doc(userId)
+            .collection('barang').doc(item.kode || 'item_' + Date.now());
+        batch.set(docRef, {
+            ...item,
+            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+    });
+    
+    // Sync kategori
+    const kategoriRef = db.collection('users').doc(userId).collection('settings').doc('kategori');
+    batch.set(kategoriRef, {
+        categories: kategori,
+        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+    
+    // Sync laporan (max 100)
+    const reportsToSync = laporan.slice(-100);
+    reportsToSync.forEach((report, index) => {
+        const reportRef = db.collection('users').doc(userId)
+            .collection('laporan').doc('report_' + Date.now() + '_' + index);
+        batch.set(reportRef, {
+            ...report,
+            syncedAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+    });
+    
+    batch.commit()
+        .then(() => {
+            updateLastSync();
+            showToast(`✅ Upload berhasil! ${barang.length} barang, ${reportsToSync.length} transaksi`, "success");
+            updateStats();
+        })
+        .catch(error => {
+            console.error("❌ Upload error:", error);
+            showToast("❌ Upload gagal: " + error.message, "error");
+        });
+}
+
+function syncFromCloud() {
+    if (!firebaseInitialized || !currentUser || currentUser.uid.startsWith('offline-')) {
+        showToast("❌ Login terlebih dahulu untuk sync", "error");
+        return;
+    }
+    
+    if (!isOnline) {
+        showToast("❌ Tidak ada koneksi internet", "error");
+        return;
+    }
+    
+    showToast("📥 Mendownload data dari cloud...", "info");
+    
+    const userId = currentUser.uid;
+    
+    // Load barang
+    db.collection('users').doc(userId).collection('barang').get()
+        .then(snapshot => {
+            barang = [];
+            snapshot.forEach(doc => barang.push(doc.data()));
+            
+            // Load kategori
+            return db.collection('users').doc(userId).collection('settings').doc('kategori').get();
+        })
+        .then(doc => {
+            if (doc.exists) kategori = doc.data().categories || ["Umum"];
+            
+            // Load laporan
+            return db.collection('users').doc(userId).collection('laporan')
+                .orderBy('syncedAt', 'desc')
+                .limit(500)
+                .get();
+        })
+        .then(snapshot => {
+            laporan = [];
+            snapshot.forEach(doc => laporan.push(doc.data()));
+            
+            // Save to localStorage
+            simpanKeLocal();
+            
+            // Update UI
+            updateUI();
+            updateLastSync();
+            showToast(`✅ Download berhasil! ${barang.length} barang, ${laporan.length} transaksi`, "success");
+        })
+        .catch(error => {
+            console.error("❌ Download error:", error);
+            showToast("❌ Download gagal: " + error.message, "error");
+        });
+}
+
+function initializeUserData() {
+    // Add sample data for new users
+    if (barang.length === 0) {
+        barang = [
+            { 
+                kode: "BRG001", 
+                nama: "Kopi Sachet", 
+                kategori: "Minuman", 
+                beli: 1500, 
+                jual: 2500, 
+                stok: 100 
+            },
+            { 
+                kode: "BRG002", 
+                nama: "Mie Instan", 
+                kategori: "Makanan", 
+                beli: 2500, 
+                jual: 3500, 
+                stok: 50 
+            },
+            { 
+                kode: "BRG003", 
+                nama: "Air Mineral 600ml", 
+                kategori: "Minuman", 
+                beli: 2000, 
+                jual: 3000, 
+                stok: 150 
+            }
+        ];
+        
+        kategori = ["Umum", "Makanan", "Minuman", "Snack", "Alat Tulis"];
+        simpanKeLocal();
+        syncToCloud();
+    }
+}
+
+// ============================================================
+// LOCAL STORAGE FUNCTIONS
+// ============================================================
+function simpanKeLocal() {
+    localStorage.setItem('barang', JSON.stringify(barang));
+    localStorage.setItem('laporan', JSON.stringify(laporan));
+    localStorage.setItem('kategori', JSON.stringify(kategori));
+    localStorage.setItem('lastSync', new Date().toISOString());
+    updateStats();
+}
+
+function loadFromLocalStorage() {
+    barang = JSON.parse(localStorage.getItem('barang')) || [];
+    laporan = JSON.parse(localStorage.getItem('laporan')) || [];
+    kategori = JSON.parse(localStorage.getItem('kategori')) || ["Umum"];
+    updateUI();
+}
+
+function forceLocal() {
+    loadFromLocalStorage();
+    showToast("💾 Menggunakan data dari localStorage", "info");
+}
+
+function clearAllData() {
+    if (!confirm("HAPUS SEMUA DATA? Tindakan ini tidak dapat dibatalkan!")) return;
+    
+    // Clear local
+    localStorage.clear();
+    barang = [];
+    laporan = [];
+    kategori = ["Umum"];
+    keranjang = [];
+    
+    // Clear cloud if online
+    if (firebaseInitialized && currentUser && !currentUser.uid.startsWith('offline-')) {
+        // Add cloud cleanup here if needed
+    }
+    
+    simpanKeLocal();
+    updateUI();
+    showToast("🗑️ Semua data telah dihapus", "info");
+}
+
+// ============================================================
+// BARANG MANAGEMENT
+// ============================================================
+function updateUI() {
+    renderKategori();
+    renderBarang();
+    updateDashboard();
+    updateStats();
+}
+
+function renderKategori() {
+    const kategoriBarang = document.getElementById('kategoriBarang');
+    const filterKategori = document.getElementById('filterKategori');
+    const listKategori = document.getElementById('listKategori');
+    
+    if (!kategoriBarang || !filterKategori || !listKategori) return;
+    
+    // Clear existing
+    kategoriBarang.innerHTML = '';
+    filterKategori.innerHTML = '<option value="">Semua Kategori</option>';
+    listKategori.innerHTML = '';
+    
+    // Add each kategori
+    kategori.forEach((kat, index) => {
+        kategoriBarang.innerHTML += `<option>${kat}</option>`;
+        filterKategori.innerHTML += `<option>${kat}</option>`;
+        listKategori.innerHTML += `
+            <li style="padding: 8px 0; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #eee;">
+                ${kat}
+                <button onclick="hapusKategori(${index})" class="hapus" style="padding: 4px 10px; font-size: 12px;">
+                    Hapus
+                </button>
+            </li>`;
+    });
+}
+
+function renderBarang() {
+    const listBarang = document.getElementById('listBarang');
+    if (!listBarang) return;
+    
+    const search = document.getElementById('cariBarang')?.value.toLowerCase() || '';
+    const filter = document.getElementById('filterKategori')?.value || '';
+    
+    // Filter barang
+    let filtered = barang.filter(b => 
+        (!filter || b.kategori === filter) &&
+        (!search || 
+         (b.kode && b.kode.toLowerCase().includes(search)) ||
+         (b.nama && b.nama.toLowerCase().includes(search)))
+    );
+    
+    // Pagination
+    const start = (currentPage - 1) * itemsPerPage;
+    const paginated = filtered.slice(start, start + itemsPerPage);
+    
+    // Render table
+    listBarang.innerHTML = '';
+    paginated.forEach((b, index) => {
+        const no = start + index + 1;
+        const laba = (b.jual || 0) - (b.beli || 0);
+        
+        listBarang.innerHTML += `
+            <tr>
+                <td>${no}</td>
+                <td><strong>${b.kode || '-'}</strong></td>
+                <td><input value="${b.nama || ''}" onchange="editBarang('${b.kode}', 'nama', this.value)" 
+                       style="width: 100%; border: 1px solid #ddd; padding: 8px; border-radius: 4px;"></td>
+                <td>
+                    <select onchange="editBarang('${b.kode}', 'kategori', this.value)" 
+                            style="width: 100%; padding: 8px; border-radius: 4px; border: 1px solid #ddd;">
+                        ${kategori.map(k => 
+                            `<option ${k === b.kategori ? 'selected' : ''}>${k}</option>`
+                        ).join('')}
+                    </select>
+                </td>
+                <td><input type="number" value="${b.stok || 0}" onchange="editBarang('${b.kode}', 'stok', this.value)" 
+                       style="width: 80px; padding: 8px; border-radius: 4px; border: 1px solid #ddd;"></td>
+                <td><input type="number" value="${b.beli || 0}" onchange="editBarang('${b.kode}', 'beli', this.value)" 
+                       style="width: 100px; padding: 8px; border-radius: 4px; border: 1px solid #ddd;"></td>
+                <td><input type="number" value="${b.jual || 0}" onchange="editBarang('${b.kode}', 'jual', this.value)" 
+                       style="width: 100px; padding: 8px; border-radius: 4px; border: 1px solid #ddd;"></td>
+                <td>${laba.toLocaleString('id-ID')}</td>
+                <td><button onclick="hapusBarang('${b.kode}')" class="hapus" style="padding: 6px 12px;">Hapus</button></td>
+            </tr>`;
+    });
+    
+    // Update pagination info
+    document.getElementById('pageInfo').textContent = 
+        `Halaman ${currentPage} dari ${Math.ceil(filtered.length / itemsPerPage) || 1}`;
+}
+
+function nextPage() {
+    const totalPages = Math.ceil(barang.length / itemsPerPage);
+    if (currentPage < totalPages) {
+        currentPage++;
+        renderBarang();
+    }
+}
+
+function prevPage() {
+    if (currentPage > 1) {
+        currentPage--;
+        renderBarang();
+    }
+}
+
+function tambahBarang() {
+    const kode = document.getElementById('kodeBarang').value.trim();
+    const nama = document.getElementById('namaBarang').value.trim();
+    const kategori = document.getElementById('kategoriBarang').value;
+    const beli = parseFloat(document.getElementById('hargaBeli').value) || 0;
+    const jual = parseFloat(document.getElementById('hargaJual').value) || 0;
+    const stok = parseInt(document.getElementById('stokBarang').value) || 0;
+    
+    if (!nama || beli <= 0 || jual <= 0) {
+        showToast("❌ Nama, harga beli, dan harga jual harus diisi", "error");
+        return;
+    }
+    
+    const kodeFinal = kode || 'BRG' + Date.now();
+    
+    if (barang.some(b => b.kode === kodeFinal)) {
+        showToast("❌ Kode barang sudah ada", "error");
+        return;
+    }
+    
+    barang.push({
+        kode: kodeFinal,
+        nama: nama,
+        kategori: kategori,
+        beli: beli,
+        jual: jual,
+        stok: stok
+    });
+    
+    // Clear form
+    document.getElementById('kodeBarang').value = '';
+    document.getElementById('namaBarang').value = '';
+    document.getElementById('hargaBeli').value = '';
+    document.getElementById('hargaJual').value = '';
+    document.getElementById('stokBarang').value = '';
+    
+    simpanKeLocal();
+    renderBarang();
+    showToast("✅ Barang berhasil ditambahkan", "success");
+}
+
+function editBarang(kode, field, value) {
+    const item = barang.find(b => b.kode === kode);
+    if (item) {
+        if (field === 'nama' || field === 'kategori') {
+            item[field] = value;
+        } else {
+            item[field] = parseFloat(value) || 0;
+        }
+        simpanKeLocal();
+    }
+}
+
+function hapusBarang(kode) {
+    if (!confirm("Hapus barang ini?")) return;
+    
+    barang = barang.filter(b => b.kode !== kode);
+    simpanKeLocal();
+    renderBarang();
+    showToast("🗑️ Barang telah dihapus", "info");
+}
+
+function toggleKategori() {
+    const panel = document.getElementById('kategoriPanel');
+    panel.classList.toggle('hidden');
+}
+
+function tambahKategori() {
+    const input = document.getElementById('katBaru');
+    const kat = input.value.trim();
+    
+    if (!kat) {
+        showToast("❌ Nama kategori tidak boleh kosong", "error");
+        return;
+    }
+    
+    if (kategori.includes(kat)) {
+        showToast("❌ Kategori sudah ada", "error");
+        return;
+    }
+    
+    kategori.push(kat);
+    input.value = '';
+    simpanKeLocal();
+    renderKategori();
+    showToast("✅ Kategori berhasil ditambahkan", "success");
+}
+
+function hapusKategori(index) {
+    if (!confirm("Hapus kategori ini?")) return;
+    
+    const kat = kategori[index];
+    
+    // Update barang dengan kategori ini ke "Umum"
+    barang.forEach(b => {
+        if (b.kategori === kat) {
+            b.kategori = "Umum";
+        }
+    });
+    
+    kategori.splice(index, 1);
+    simpanKeLocal();
+    renderKategori();
+    renderBarang();
+    showToast("🗑️ Kategori telah dihapus", "info");
+}
+
+// ============================================================
+// TRANSAKSI FUNCTIONS
+// ============================================================
+function handleSearchEnter(event) {
+    if (event.key === 'Enter') {
+        const search = document.getElementById('cariTransaksi').value.toLowerCase();
+        if (!search) return;
+        
+        const found = barang.find(b => 
+            (b.kode && b.kode.toLowerCase().includes(search)) ||
+            (b.nama && b.nama.toLowerCase().includes(search))
+        );
+        
+        if (found) {
+            addToCartWithItem(found, 1);
+            document.getElementById('cariTransaksi').value = '';
+        } else {
+            showToast("❌ Barang tidak ditemukan", "error");
+        }
+    } else {
+        refreshTransaksiList();
+    }
+}
+
+function refreshTransaksiList() {
+    const select = document.getElementById('pilihBarang');
+    const search = document.getElementById('cariTransaksi').value.toLowerCase();
+    
+    select.innerHTML = '<option value="">-- Pilih Barang --</option>';
+    
+    barang.filter(b => 
+        !search || 
+        (b.kode && b.kode.toLowerCase().includes(search)) ||
+        (b.nama && b.nama.toLowerCase().includes(search))
+    ).forEach((b, index) => {
+        select.innerHTML += `<option value="${index}">${b.kode} - ${b.nama} (Stok: ${b.stok})</option>`;
+    });
+}
+
+function addToCart() {
+    const select = document.getElementById('pilihBarang');
+    const qtyInput = document.getElementById('qtyTransaksi');
+    
+    if (!select.value) {
+        showToast("❌ Pilih barang terlebih dahulu", "error");
+        return;
+    }
+    
+    const index = parseInt(select.value);
+    const qty = parseInt(qtyInput.value) || 1;
+    const item = barang[index];
+    
+    addToCartWithItem(item, qty);
+    select.selectedIndex = 0;
+    qtyInput.value = 1;
+}
+
+function addToCartWithItem(item, qty) {
+    if (qty > item.stok) {
+        showToast(`❌ Stok tidak cukup! Stok tersedia: ${item.stok}`, "error");
+        return;
+    }
+    
+    const existing = keranjang.find(k => k.kode === item.kode);
+    if (existing) {
+        existing.qty += qty;
+    } else {
+        keranjang.push({
+            kode: item.kode,
+            nama: item.nama,
+            harga: item.jual,
+            beli: item.beli,
+            qty: qty
+        });
+    }
+    
+    // Kurangi stok
+    item.stok -= qty;
+    
+    renderKeranjang();
+    refreshTransaksiList();
+    renderBarang();
+    simpanKeLocal();
+}
+
+function renderKeranjang() {
+    const tbody = document.getElementById('keranjang');
+    let total = 0;
+    
+    tbody.innerHTML = '';
+    keranjang.forEach((item, index) => {
+        const subtotal = item.harga * item.qty;
+        const laba = (item.harga - item.beli) * item.qty;
+        total += subtotal;
+        
+        tbody.innerHTML += `
+            <tr>
+                <td>${index + 1}</td>
+                <td>${item.nama}</td>
+                <td>
+                    <input type="number" value="${item.qty}" min="1" 
+                           onchange="updateQty(${index}, this.value)" 
+                           class="qty-input">
+                </td>
+                <td>${item.harga.toLocaleString('id-ID')}</td>
+                <td>${subtotal.toLocaleString('id-ID')}</td>
+                <td>${laba.toLocaleString('id-ID')}</td>
+                <td>
+                    <button onclick="hapusDariKeranjang(${index})" class="hapus" style="padding: 6px 12px;">
+                        Hapus
+                    </button>
+                </td>
+            </tr>`;
+    });
+    
+    document.getElementById('totalTransaksi').textContent = total.toLocaleString('id-ID');
+    hitungKembalian();
+}
+
+function updateQty(index, newQty) {
+    newQty = parseInt(newQty) || 1;
+    const item = keranjang[index];
+    const barangItem = barang.find(b => b.kode === item.kode);
+    
+    const perubahan = newQty - item.qty;
+    if (perubahan > barangItem.stok) {
+        showToast(`❌ Stok tidak cukup! Stok tersedia: ${barangItem.stok}`, "error");
+        return;
+    }
+    
+    item.qty = newQty;
+    barangItem.stok -= perubahan;
+    
+    renderKeranjang();
+    renderBarang();
+    simpanKeLocal();
+}
+
+function hapusDariKeranjang(index) {
+    const item = keranjang[index];
+    const barangItem = barang.find(b => b.kode === item.kode);
+    
+    // Kembalikan stok
+    barangItem.stok += item.qty;
+    
+    keranjang.splice(index, 1);
+    renderKeranjang();
+    renderBarang();
+    simpanKeLocal();
+    showToast("🗑️ Barang dihapus dari keranjang", "info");
+}
+
+function hitungKembalian() {
+    const uang = parseFloat(document.getElementById('uangDiterima').value) || 0;
+    const total = parseFloat(document.getElementById('totalTransaksi').textContent.replace(/\./g, '')) || 0;
+    const kembalian = uang - total;
+    
+    document.getElementById('kembalianTransaksi').textContent = 
+        kembalian >= 0 ? kembalian.toLocaleString('id-ID') : '0';
+}
+
+function simpanTransaksi() {
+    if (keranjang.length === 0) {
+        showToast("❌ Keranjang kosong!", "error");
+        return;
+    }
+    
+    const uang = parseFloat(document.getElementById('uangDiterima').value) || 0;
+    const total = parseFloat(document.getElementById('totalTransaksi').textContent.replace(/\./g, '')) || 0;
+    
+    if (uang < total) {
+        const kurang = total - uang;
+        showToast(`❌ Uang kurang! Kurang: Rp ${kurang.toLocaleString('id-ID')}`, "error");
+        return;
+    }
+    
+    const tanggal = new Date().toISOString().split('T')[0];
+    const waktu = new Date().toLocaleTimeString('id-ID');
+    
+    // Simpan ke laporan
+    keranjang.forEach(item => {
+        laporan.push({
+            id: Date.now() + Math.random(),
+            tanggal: tanggal,
+            waktu: waktu,
+            kode: item.kode,
+            nama: item.nama,
+            qty: item.qty,
+            beli: item.beli,
+            jual: item.harga,
+            subtotal: item.harga * item.qty,
+            laba: (item.harga - item.beli) * item.qty
+        });
+    });
+    
+    // Tampilkan modal konfirmasi print
+    document.getElementById('modalTotal').textContent = total.toLocaleString('id-ID');
+    document.getElementById('printModal').style.display = 'flex';
+    
+    simpanKeLocal();
+    showToast("✅ Transaksi berhasil disimpan", "success");
+}
+
+function resetTransaksi() {
+    if (keranjang.length === 0) return;
+    
+    if (!confirm("Reset transaksi? Stok akan dikembalikan.")) return;
+    
+    // Kembalikan semua stok
+    keranjang.forEach(item => {
+        const barangItem = barang.find(b => b.kode === item.kode);
+        if (barangItem) {
+            barangItem.stok += item.qty;
+        }
+    });
+    
+    keranjang = [];
+    renderKeranjang();
+    renderBarang();
+    document.getElementById('uangDiterima').value = '';
+    simpanKeLocal();
+    showToast("🔄 Transaksi direset", "info");
+}
+
+function printNotaAfterSave() {
+    closePrintModal();
+    printNotaSaja();
+    resetTransaksi();
+}
+
+function printNotaSaja() {
+    if (keranjang.length === 0) {
+        showToast("❌ Keranjang kosong!", "error");
+        return;
+    }
+    
+    const total = parseFloat(document.getElementById('totalTransaksi').textContent.replace(/\./g, '')) || 0;
+    const uang = parseFloat(document.getElementById('uangDiterima').value) || 0;
+    const kembalian = uang - total;
+    
+    const nota = window.open("", "_blank");
+    const content = `
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <title>Nota Transaksi</title>
+            <style>
+                body { 
+                    font-family: 'Courier New', monospace; 
+                    padding: 20px;
+                    max-width: 350px;
+                    margin: 0 auto;
+                }
+                .header { 
+                    text-align: center; 
+                    margin-bottom: 20px; 
+                    border-bottom: 1px dashed #000;
+                    padding-bottom: 15px;
+                }
+                table { 
+                    width: 100%; 
+                    border-collapse: collapse; 
+                    margin: 20px 0; 
+                }
+                td { 
+                    padding: 8px 0; 
+                    border-bottom: 1px dashed #ccc; 
+                }
+                .total { 
+                    border-top: 2px solid #000; 
+                    font-weight: bold; 
+                    margin-top: 20px;
+                    padding-top: 15px;
+                }
+                .footer { 
+                    text-align: center; 
+                    margin-top: 40px; 
+                    font-size: 12px; 
+                    color: #666;
+                }
+                .right { text-align: right; }
+                @media print {
+                    @page { margin: 0; size: auto; }
+                    body { margin: 1.6cm; }
+                }
+            </style>
+        </head>
+        <body>
+            <div class="header">
+                <h2 style="margin:0;">KASIR USAHA</h2>
+                <p style="margin:5px 0;">Jl. Contoh No. 123</p>
+                <p style="margin:5px 0;">${new Date().toLocaleString('id-ID')}</p>
+            </div>
+            <table>
+                <tr>
+                    <th style="text-align:left;">Barang</th>
+                    <th class="right">Qty</th>
+                    <th class="right">Harga</th>
+                    <th class="right">Subtotal</th>
+                </tr>
+                ${keranjang.map(item => `
+                    <tr>
+                        <td>${item.nama}</td>
+                        <td class="right">${item.qty}</td>
+                        <td class="right">${item.harga.toLocaleString('id-ID')}</td>
+                        <td class="right">${(item.qty * item.harga).toLocaleString('id-ID')}</td>
+                    </tr>
+                `).join('')}
+            </table>
+            <div class="total">
+                <p style="display:flex;justify-content:space-between;">
+                    <span>Total:</span>
+                    <span>Rp ${total.toLocaleString('id-ID')}</span>
+                </p>
+                <p style="display:flex;justify-content:space-between;">
+                    <span>Uang:</span>
+                    <span>Rp ${uang.toLocaleString('id-ID')}</span>
+                </p>
+                <p style="display:flex;justify-content:space-between;font-size:18px;">
+                    <span><strong>Kembalian:</strong></span>
+                    <span><strong>Rp ${kembalian.toLocaleString('id-ID')}</strong></span>
+                </p>
+            </div>
+            <div class="footer">
+                <p>Terima kasih atas kunjungan Anda</p>
+                <p>*** Barang yang sudah dibeli tidak dapat ditukar ***</p>
+            </div>
+            <script>
+                window.onload = function() {
+                    window.print();
+                    setTimeout(function() {
+                        window.close();
+                    }, 500);
+                };
+            <\/script>
+        </body>
+        </html>
+    `;
+    
+    nota.document.write(content);
+    nota.document.close();
+}
+
+// ============================================================
+// LAPORAN FUNCTIONS
+// ============================================================
+function renderLaporan() {
+    const tglMulai = document.getElementById('tglMulai').value;
+    const tglAkhir = document.getElementById('tglAkhir').value;
+    const tbody = document.getElementById('laporanBody');
+    
+    if (!tglMulai || !tglAkhir) {
+        showToast("❌ Pilih tanggal mulai dan akhir", "error");
+        return;
+    }
+    
+    let filtered = laporan.filter(l => 
+        l.tanggal >= tglMulai && l.tanggal <= tglAkhir
+    );
+    
+    tbody.innerHTML = '';
+    let totalBeli = 0, totalJual = 0, totalSubtotal = 0, totalLaba = 0;
+    
+    filtered.forEach((l, index) => {
+        tbody.innerHTML += `
+            <tr>
+                <td>${index + 1}</td>
+                <td>${l.tanggal}<br><small>${l.waktu || ''}</small></td>
+                <td>${l.nama}</td>
+                <td>${l.qty}</td>
+                <td>${l.beli.toLocaleString('id-ID')}</td>
+                <td>${l.jual.toLocaleString('id-ID')}</td>
+                <td>${l.subtotal.toLocaleString('id-ID')}</td>
+                <td>${l.laba.toLocaleString('id-ID')}</td>
+                <td>
+                    <button onclick="hapusLaporanItem('${l.id}')" class="hapus" style="padding: 4px 8px; font-size: 12px;">
+                        Hapus
+                    </button>
+                </td>
+            </tr>`;
+        
+        totalBeli += l.beli * l.qty;
+        totalJual += l.jual * l.qty;
+        totalSubtotal += l.subtotal;
+        totalLaba += l.laba;
+    });
+    
+    if (filtered.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="9" style="text-align: center; padding: 40px; color: #666;">Tidak ada data transaksi pada periode ini</td></tr>';
+    }
+    
+    document.getElementById('totalBeli').textContent = totalBeli.toLocaleString('id-ID');
+    document.getElementById('totalJual').textContent = totalJual.toLocaleString('id-ID');
+    document.getElementById('totalSubtotal').textContent = totalSubtotal.toLocaleString('id-ID');
+    document.getElementById('totalLaba').textContent = totalLaba.toLocaleString('id-ID');
+}
+
+function hapusLaporanItem(id) {
+    if (!confirm("Hapus transaksi ini dari laporan?")) return;
+    
+    laporan = laporan.filter(l => l.id !== id);
+    simpanKeLocal();
+    renderLaporan();
+    showToast("🗑️ Transaksi dihapus dari laporan", "info");
+}
+
+function hapusLaporanPeriode() {
+    const tglMulai = document.getElementById('tglMulai').value;
+    const tglAkhir = document.getElementById('tglAkhir').value;
+    
+    if (!tglMulai || !tglAkhir) {
+        if (confirm("Hapus SEMUA data laporan?")) {
+            laporan = [];
+            simpanKeLocal();
+            renderLaporan();
+            showToast("🗑️ Semua laporan telah dihapus", "info");
+        }
+    } else {
+        if (confirm(`Hapus semua laporan dari ${tglMulai} sampai ${tglAkhir}?`)) {
+            const before = laporan.length;
+            laporan = laporan.filter(l => !(l.tanggal >= tglMulai && l.tanggal <= tglAkhir));
+            const deleted = before - laporan.length;
+            simpanKeLocal();
+            renderLaporan();
+            showToast(`🗑️ ${deleted} transaksi telah dihapus`, "info");
+        }
+    }
+}
+
+// ============================================================
+// DASHBOARD & STATS
+// ============================================================
+function updateDashboard() {
+    // Total stok
+    const totalStok = barang.reduce((sum, b) => sum + (b.stok || 0), 0);
+    document.getElementById('dashboardStok').textContent = totalStok;
+    
+    // Nilai stok (harga beli)
+    const nilaiStok = barang.reduce((sum, b) => sum + ((b.beli || 0) * (b.stok || 0)), 0);
+    document.getElementById('dashboardNilai').textContent = nilaiStok.toLocaleString('id-ID');
+    
+    // Transaksi hari ini
+    const today = new Date().toISOString().split('T')[0];
+    const transaksiHariIni = laporan.filter(l => l.tanggal === today).length;
+    document.getElementById('dashboardTransaksi').textContent = transaksiHariIni;
+    
+    // Pendapatan hari ini
+    const pendapatanHariIni = laporan
+        .filter(l => l.tanggal === today)
+        .reduce((sum, l) => sum + (l.subtotal || 0), 0);
+    document.getElementById('dashboardPendapatan').textContent = pendapatanHariIni.toLocaleString('id-ID');
+}
+
+function updateStats() {
+    document.getElementById('countBarang').textContent = barang.length;
+    document.getElementById('countTransaksi').textContent = laporan.length;
+    
+    document.getElementById('statBarang').textContent = barang.length;
+    document.getElementById('statTransaksi').textContent = laporan.length;
+    document.getElementById('statKategori').textContent = kategori.length;
+    document.getElementById('statStok').textContent = barang.reduce((sum, b) => sum + (b.stok || 0), 0);
+}
+
+function updateLastSync() {
+    const lastSync = localStorage.getItem('lastSync') || new Date().toISOString();
+    const timeStr = new Date(lastSync).toLocaleString('id-ID');
+    
+    document.getElementById('lastSyncTime').textContent = `Last sync: ${timeStr}`;
+    document.getElementById('lastSyncDisplay').textContent = timeStr;
+}
+
+// ============================================================
+// UTILITY FUNCTIONS
+// ============================================================
+function showMenu(menuId) {
+    // Update active nav button
+    document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+        if (btn.onclick && btn.onclick.toString().includes(menuId)) {
+            btn.classList.add('active');
+        }
+    });
+    
+    // Show selected content
+    document.querySelectorAll('.content > div').forEach(div => {
+        div.classList.add('hidden');
+    });
+    document.getElementById(menuId).classList.remove('hidden');
+}
+
+function showLoginForm() {
+    document.getElementById('loginForm').style.display = 'block';
+    document.getElementById('mainApp').style.display = 'none';
+}
+
+function showMainApp() {
+    document.getElementById('loginForm').style.display = 'none';
+    document.getElementById('mainApp').style.display = 'block';
+    showMenu('dashboard');
+    updateConnectionStatus();
+}
+
+function closeImportModal() {
+    document.getElementById('importModal').style.display = 'none';
+}
+
+function closePrintModal() {
+    document.getElementById('printModal').style.display = 'none';
+}
+
+function showImportModal() {
+    document.getElementById('importModal').style.display = 'flex';
+}
+
+function showToast(message, type = "info") {
+    const toast = document.createElement('div');
+    toast.className = `toast toast-${type}`;
+    toast.textContent = message;
+    toast.style.animation = 'slideIn 0.3s ease';
+    
+    document.body.appendChild(toast);
+    
+    // Remove after 5 seconds
+    setTimeout(() => {
+        toast.style.animation = 'slideOut 0.3s ease';
+        setTimeout(() => toast.remove(), 300);
+    }, 5000);
+}
+
+function updateConnectionStatus() {
+    const statusEl = document.getElementById('connectionStatus');
+    const syncModeEl = document.getElementById('syncMode');
+    const firebaseStatusEl = document.getElementById('firebaseStatus');
+    const syncStatusText = document.getElementById('syncStatusText');
+    
+    if (statusEl) {
+        statusEl.textContent = isOnline ? '● Online' : '● Offline';
+        statusEl.className = isOnline ? 'online' : 'offline';
+    }
+    
+    if (syncModeEl) {
+        syncModeEl.textContent = isOnline ? 'Online' : 'Offline';
+    }
+    
+    if (firebaseStatusEl) {
+        firebaseStatusEl.textContent = firebaseInitialized ? '● Terhubung' : '● Tidak terhubung';
+        firebaseStatusEl.style.color = firebaseInitialized ? '#2e7d32' : '#c62828';
+    }
+    
+    if (syncStatusText) {
+        syncStatusText.textContent = firebaseInitialized ? '● Terhubung ke Cloud' : '● Mode Offline';
+    }
+}
+
+// ============================================================
+// EXPORT/IMPORT EXCEL
+// ============================================================
+function exportBarangExcel() {
+    try {
+        const ws = XLSX.utils.json_to_sheet(barang);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "Data Barang");
+        XLSX.writeFile(wb, `Data_Barang_${new Date().toISOString().split('T')[0]}.xlsx`);
+        showToast(`✅ Data berhasil diexport! ${barang.length} barang`, "success");
+    } catch (error) {
+        showToast("❌ Error export: " + error.message, "error");
+    }
+}
+
+function exportLaporanExcel() {
+    try {
+        const ws = XLSX.utils.json_to_sheet(laporan);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "Laporan");
+        XLSX.writeFile(wb, `Laporan_${new Date().toISOString().split('T')[0]}.xlsx`);
+        showToast(`✅ Laporan berhasil diexport! ${laporan.length} transaksi`, "success");
+    } catch (error) {
+        showToast("❌ Error export: " + error.message, "error");
+    }
+}
+
+function importBarangExcel() {
+    const fileInput = document.getElementById('importFile');
+    if (!fileInput.files.length) {
+        showToast("❌ Pilih file Excel terlebih dahulu", "error");
+        return;
+    }
+    
+    const file = fileInput.files[0];
+    const reader = new FileReader();
+    
+    reader.onload = function(e) {
+        try {
+            const data = new Uint8Array(e.target.result);
+            const workbook = XLSX.read(data, { type: 'array' });
+            const sheet = workbook.Sheets[workbook.SheetNames[0]];
+            const json = XLSX.utils.sheet_to_json(sheet);
+            
+            let imported = 0;
+            json.forEach(row => {
+                if (row.Kode || row.Nama || row['Nama Barang']) {
+                    barang.push({
+                        kode: row.Kode || row.kode || 'IMP' + Date.now(),
+                        nama: row.Nama || row['Nama Barang'] || 'Barang Import',
+                        kategori: row.Kategori || row.kategori || 'Umum',
+                        beli: row['Harga Beli'] || row.Beli || row['Harga_Beli'] || 0,
+                        jual: row['Harga Jual'] || row.Jual || row['Harga_Jual'] || 0,
+                        stok: row.Stok || row.stok || 0
+                    });
+                    imported++;
+                }
+            });
+            
+            simpanKeLocal();
+            renderBarang();
+            closeImportModal();
+            showToast(`✅ Import berhasil! ${imported} barang ditambahkan`, "success");
+            
+        } catch (error) {
+            showToast("❌ Error import: " + error.message, "error");
+        }
+    };
+    
+    reader.readAsArrayBuffer(file);
+}
+
+function printLaporanHarian() {
+    const today = new Date().toISOString().split('T')[0];
+    const laporanHariIni = laporan.filter(l => l.tanggal === today);
+    
+    if (laporanHariIni.length === 0) {
+        showToast("❌ Tidak ada transaksi hari ini", "error");
+        return;
+    }
+    
+    const total = laporanHariIni.reduce((sum, l) => sum + l.subtotal, 0);
+    const laba = laporanHariIni.reduce((sum, l) => sum + l.laba, 0);
+    
+    const win = window.open("", "_blank");
+    win.document.write(`
+        <!DOCTYPE html>
+        <html>
+        <head><title>Laporan Harian</title></head>
+        <body style="font-family: Arial; padding: 20px;">
+            <h2>Laporan Harian - ${today}</h2>
+            <p><strong>Total Transaksi:</strong> ${laporanHariIni.length}</p>
+            <p><strong>Total Penjualan:</strong> Rp ${total.toLocaleString('id-ID')}</p>
+            <p><strong>Total Laba:</strong> Rp ${laba.toLocaleString('id-ID')}</p>
+            <table border="1" style="width:100%;border-collapse:collapse;margin-top:20px;">
+                <tr style="background:#f0f0f0;">
+                    <th>No</th><th>Barang</th><th>Qty</th><th>Subtotal</th>
+                </tr>
+                ${laporanHariIni.map((l, i) => `
+                    <tr>
+                        <td>${i + 1}</td>
+                        <td>${l.nama}</td>
+                        <td>${l.qty}</td>
+                        <td>${l.subtotal.toLocaleString('id-ID')}</td>
+                    </tr>
+                `).join('')}
+            </table>
+            <script>
+                window.onload = function() {
+                    window.print();
+                    setTimeout(() => window.close(), 500);
+                };
+            <\/script>
+        </body>
+        </html>
+    `);
+    win.document.close();
+}
+
+// ============================================================
+// INITIALIZATION
+// ============================================================
+document.addEventListener('DOMContentLoaded', function() {
+    console.log("🚀 Kasir Usaha Online starting...");
+    
+    // Set default dates for laporan
+    const today = new Date().toISOString().split('T')[0];
+    const lastWeek = new Date();
+    lastWeek.setDate(lastWeek.getDate() - 7);
+    
+    if (document.getElementById('tglMulai')) {
+        document.getElementById('tglMulai').value = lastWeek.toISOString().split('T')[0];
+        document.getElementById('tglAkhir').value = today;
+    }
+    
+    // Initialize Firebase
+    initializeFirebase();
+    
+    // Load initial data
+    loadFromLocalStorage();
+    
+    // Online/offline detection
+    window.addEventListener('online', () => {
+        isOnline = true;
+        updateConnectionStatus();
+        showToast("✅ Koneksi internet tersedia", "success");
+    });
+    
+    window.addEventListener('offline', () => {
+        isOnline = false;
+        updateConnectionStatus();
+        showToast("⚠️ Anda offline. Data disimpan lokal.", "warning");
+    });
+    
+    // Initial status update
+    updateConnectionStatus();
+    updateLastSync();
+    
+    console.log("✅ App initialized successfully");
+});
+</script>
+</body>
+</html>
